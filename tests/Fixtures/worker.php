@@ -11,7 +11,10 @@ $path = $argv[1] ?? '';
 $tenant = $argv[2] ?? 'acme';
 $attempts = (int) ($argv[3] ?? '0');
 
-$store = new PdoQuotaStore(new PDO('sqlite:' . $path));
+$pdo = new PDO('sqlite:' . $path);
+// Durability is not under test: without this, slow disks can hold the lock past the 5000 ms busy timeout.
+$pdo->exec('PRAGMA synchronous = OFF');
+$store = new PdoQuotaStore($pdo);
 $quota = new Quota(100, 1000000);
 $now = new DateTimeImmutable('2030-01-01 00:00:10 UTC');
 
