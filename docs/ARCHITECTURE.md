@@ -1,31 +1,18 @@
 # Architecture
 
-## Purpose
+One file per type; each responsibility lives in one place.
 
-`trysac/u1608-php-tenant-token-quota` is a small, dependency-free PHP library: PSR-15 middleware that gives each tenant a token quota per minute and per month, safe with simultaneous requests
+- `TokenQuotaMiddleware` (PSR-15) reads the tenant attribute, reserves an estimate, calls the handler exactly once outside any `try` that handles store errors, settles the real usage, and dispatches one `QuotaThresholdReached` per `Crossing`. It adds the quota headers to the handler's response, or to the 429 answer.
+- `QuotaStore` has `reserve` and `settle`. All counting is inside the stores.
+- `Admission` is the only place where limits are compared and the period nearest to its limit is chosen.
+- `Alerts` is the only place where alert percentages are computed. A percentage is reported only once, when usage first reaches it.
+- `Periods` builds UTC period keys (`Y-m-d H:i` for the minute, `Y-m` for the month) and reset times. A new key starts from zero, so no reset code exists, including from December to January.
+- `Guard` validates arguments: tenant length, non-negative tokens, TTL of at least 1.
+- `Ids` generates 32-character hexadecimal reservation identifiers from `random_bytes`.
+- `InMemoryQuotaStore` keeps usage and reservations in two arrays. Reservations and per-minute usage are capped at `maxEntries`, oldest first; monthly usage is never evicted, because that would reset a quota.
+- `PdoQuotaStore` uses the tables `quota_usage(tenant, period, used, alerted)` and `quota_reservations(id, tenant, minute_key, month_key, tokens, expires_at)`. Each method runs in one transaction; usage is written with `INSERT ... ON CONFLICT(tenant, period) DO UPDATE`. On failure it rolls back and rethrows; PDO errors become `StoreException`.
+- `Reservation` carries an extra `quota` field because `settle` receives no `Quota` argument and needs the limits and alert percentages.
 
-## Shape
+Errors: `QuotaException` is the base class with `errorCode()`; `InvalidQuotaException` (`invalid_quota`) and `StoreException` (`store_failure`) extend it. Exceptions thrown by a PSR-14 listener propagate to the caller.
 
-```text
-caller code --> namespace Trysac\PhpTenantTokenQuota (src/, PSR-4)
-                    |
-                    +-- final classes with static, pure functions; no I/O, no global mutable state
-                    +-- @internal helpers (optional)
-```
-
-- **Public API**: every public class, method, constant and property under `src/` that is not
-  marked `@internal`. Internal helpers may change without a major version.
-- **Errors**: invalid input throws an `\InvalidArgumentException` subclass of the library (such as
-  `BlankInputException`) documented with `@throws`. The library never echoes, exits or changes
-  global state (ini settings, error handlers, the locale).
-- **Side effects**: none. If a feature needs I/O, accept a stream resource, a string or a small
-  interface instead of opening resources, and record the choice in an ADR.
-
-## Quality contract
-
-`scripts/check.php` is the single definition of the gates; `fabrica.json` tells the factory and CI
-how to run it. See [TESTING.md](TESTING.md).
-
-## Decisions
-
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+Old minute rows of a tenant are removed on its next reservation or settle; month rows are kept.

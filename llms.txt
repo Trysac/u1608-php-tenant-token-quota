@@ -1,16 +1,15 @@
 # php-tenant-token-quota
 
-> PSR-15 middleware that gives each tenant a token quota per minute and per month, safe with simultaneous requests Composer package `trysac/u1608-php-tenant-token-quota`, namespace `Trysac\PhpTenantTokenQuota`, MIT
-> licensed, PHP >= 8.4, standard library only.
+> PSR-15 middleware that gives each tenant a token quota per minute and per calendar month, safe with simultaneous requests. Composer package `trysac/u1608-php-tenant-token-quota`, namespace `Trysac\PhpTenantTokenQuota`, MIT licensed, PHP >= 8.4, PSR interfaces only as runtime dependencies.
 
 ## Docs
 
-- [README](README.md): problem, install, usage example
-- [AGENTS](AGENTS.md): commands, folder map, conventions, limits
-- [Architecture](docs/ARCHITECTURE.md): shape of the library and its public API
-- [Testing](docs/TESTING.md): how to run and extend the tests
+- [README](README.md): problem, install, usage example, public API, errors, limits
+- [Architecture](docs/ARCHITECTURE.md): shape of the library and its responsibilities
+- [Testing](docs/TESTING.md): test files and how to run them
+- [Security](docs/SECURITY.md): threat model
 
 ## Optional
 
-- [Stack](docs/STACK.md): tools used and discarded
-- [Changelog](CHANGELOG.md): release history
+- [Stack](docs/STACK.md): tools and dependencies
+- [Project](docs/PROJECT.md): objective and scope
