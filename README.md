@@ -34,7 +34,7 @@ This prints `granted 40`. A complete middleware example with two tenants is in `
 - `TokenQuotaMiddleware` (PSR-15) takes a `QuotaStore`, a `Quota`, a `UsageExtractor`, a PSR-17 `ResponseFactoryInterface`, a PSR-20 `ClockInterface`, a PSR-14 `EventDispatcherInterface`, the name of the request attribute holding the tenant (default `tenant`), a `FailurePolicy` (default `Block`) and the reservation TTL in seconds (default 300).
 - `Quota(int $minuteLimit, int $monthLimit, array $alertPercents = [80, 100])` is a readonly value object of token limits and alert percentages.
 - `QuotaStore` has two methods: `reserve(string $tenant, Quota $quota, int $tokens, DateTimeImmutable $now, int $ttlSeconds): Reservation` and `settle(Reservation $reservation, int $realTokens, DateTimeImmutable $now): list<Crossing>`.
-- `InMemoryQuotaStore(int $maxEntries = 10000)` keeps its data in one process; each internal map is capped and the oldest entry is evicted first.
+- `InMemoryQuotaStore(int $maxEntries = 10000)` keeps its data in one process; reservations and per-minute usage are capped, oldest first; monthly usage keeps one row per tenant and is never evicted.
 - `PdoQuotaStore(PDO $pdo)` works over SQLite and PostgreSQL. Other drivers throw `InvalidQuotaException`. Call `createSchema()` once to create the tables.
 - `UsageExtractor` has `estimate(ServerRequestInterface $request): int` and `realUsage(ServerRequestInterface $request, ResponseInterface $response): int`.
 - `FailurePolicy::Allow` calls the handler without a quota when the store fails; `FailurePolicy::Block` answers 503.

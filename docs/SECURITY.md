@@ -8,7 +8,7 @@ Defended:
 
 - **SQL injection**: every value reaches the database as a bound parameter. The table and column names are fixed strings in the code.
 - **Oversized or invalid input**: tenant names longer than 255 bytes or empty are rejected; negative token counts and TTLs below 1 are rejected; alert percentages outside 1 to 100 and limits below 1 are rejected.
-- **Unbounded memory in the in-memory store**: each internal map is capped by `maxEntries` (default 10000), and the oldest entry is evicted first.
+- **Unbounded memory in the in-memory store**: reservations and per-minute usage are capped by `maxEntries` (default 10000), oldest first. Monthly usage takes one row per tenant and is not capped, so tenant names must come from a trusted source.
 - **Reservation identifier guessing**: identifiers are 128 random bits from `random_bytes`.
 - **Information leakage in errors**: exception messages are truncated to 200 characters, and PDO errors are reported as `store_failure` without the driver message. Error responses contain only a fixed code.
 - **Store outage**: `FailurePolicy::Block` answers 503 without calling the handler; `FailurePolicy::Allow` calls the handler without counting.

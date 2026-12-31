@@ -509,6 +509,9 @@ function api_doc_errors(): array
                 }
             }
             foreach ($class->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
+                if ($class->isEnum() && in_array($property->getName(), ['name', 'value'], true)) {
+                    continue; // built into every enum by PHP: there is no source line to document
+                }
                 if ($property->getDeclaringClass()->getName() === $type && !$property->isPromoted()
                     && !has_summary($property->getDocComment())) {
                     $errors[] = "{$file}: {$type}::\${$property->getName()} has no docblock";

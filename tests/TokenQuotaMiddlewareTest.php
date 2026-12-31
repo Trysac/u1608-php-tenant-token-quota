@@ -167,7 +167,7 @@ final class TokenQuotaMiddlewareTest extends TestCase
         new TokenQuotaMiddleware(new InMemoryQuotaStore(), new Quota(1, 1), new FixedUsage(0, 0), $this->factory, $this->clock, $this->dispatcher, 'tenant', FailurePolicy::Block, 0);
     }
 
-    private function make(QuotaStore $store, int $estimate = 20, int $real = 20, string $policy = FailurePolicy::Block, ?Quota $quota = null): TokenQuotaMiddleware
+    private function make(QuotaStore $store, int $estimate = 20, int $real = 20, FailurePolicy $policy = FailurePolicy::Block, ?Quota $quota = null): TokenQuotaMiddleware
     {
         return new TokenQuotaMiddleware(
             $store,

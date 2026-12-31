@@ -7,7 +7,8 @@ namespace Trysac\PhpTenantTokenQuota;
 /**
  * A quota store that keeps its data in arrays, for one process.
  *
- * Both maps are capped at maxEntries; the oldest entry is evicted first.
+ * Reservations and per-minute usage are capped at maxEntries, oldest first. Monthly usage is never
+ * evicted, because dropping it would reset a tenant's quota: it takes one row per tenant.
  */
 final class InMemoryQuotaStore implements QuotaStore
 {

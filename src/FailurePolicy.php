@@ -7,13 +7,11 @@ namespace Trysac\PhpTenantTokenQuota;
 /**
  * What the middleware does when the quota store fails.
  */
-final class FailurePolicy
+enum FailurePolicy
 {
     /** Calls the handler without a quota. */
-    public const Allow = 'allow';
+    case Allow;
 
     /** Answers 503 and does not call the handler. */
-    public const Block = 'block';
-
-    private function __construct() {}
+    case Block;
 }

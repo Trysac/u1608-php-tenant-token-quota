@@ -9,7 +9,7 @@ One file per type; each responsibility lives in one place.
 - `Periods` builds UTC period keys (`Y-m-d H:i` for the minute, `Y-m` for the month) and reset times. A new key starts from zero, so no reset code exists, including from December to January.
 - `Guard` validates arguments: tenant length, non-negative tokens, TTL of at least 1.
 - `Ids` generates 32-character hexadecimal reservation identifiers from `random_bytes`.
-- `InMemoryQuotaStore` keeps usage and reservations in two arrays, each capped at `maxEntries`; the oldest entry is evicted first.
+- `InMemoryQuotaStore` keeps usage and reservations in two arrays. Reservations and per-minute usage are capped at `maxEntries`, oldest first; monthly usage is never evicted, because that would reset a quota.
 - `PdoQuotaStore` uses the tables `quota_usage(tenant, period, used, alerted)` and `quota_reservations(id, tenant, minute_key, month_key, tokens, expires_at)`. Each method runs in one transaction; usage is written with `INSERT ... ON CONFLICT(tenant, period) DO UPDATE`. On failure it rolls back and rethrows; PDO errors become `StoreException`.
 - `Reservation` carries an extra `quota` field because `settle` receives no `Quota` argument and needs the limits and alert percentages.
 

@@ -30,7 +30,7 @@ final class TokenQuotaMiddleware implements MiddlewareInterface
      * @param ClockInterface $clock the clock
      * @param EventDispatcherInterface $events the dispatcher of threshold events
      * @param string $tenantAttribute the request attribute that holds the tenant
-     * @param string $policy FailurePolicy::Allow or FailurePolicy::Block, what to do when the store fails
+     * @param FailurePolicy $policy what to do when the store fails
      * @param int $ttlSeconds seconds after which an abandoned reservation expires
      *
      * @throws InvalidQuotaException when ttlSeconds is below 1
@@ -43,7 +43,7 @@ final class TokenQuotaMiddleware implements MiddlewareInterface
         private readonly ClockInterface $clock,
         private readonly EventDispatcherInterface $events,
         private readonly string $tenantAttribute = 'tenant',
-        private readonly string $policy = FailurePolicy::Block,
+        private readonly FailurePolicy $policy = FailurePolicy::Block,
         private readonly int $ttlSeconds = 300,
     ) {
         if ($ttlSeconds < 1) {
