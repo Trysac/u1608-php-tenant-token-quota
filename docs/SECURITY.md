@@ -2,26 +2,24 @@
 
 ## Threat model
 
-`trysac/u1608-php-tenant-token-quota` is a pure library without I/O. The main risks are:
+`trysac/u1608-php-tenant-token-quota` is a library without network or file I/O of its own; its persistence goes through the PDO connection the application provides.
 
-- **Supply chain**: a compromised Composer package, plugin or CI action. Mitigation: standard
-  library only, every package pinned by the committed `composer.lock`, Composer plugins disabled
-  (`allow-plugins: false`), `composer audit` (Packagist security advisories) and OSV-Scanner over
-  `composer.lock` in the gates, Dependabot weekly updates, actions pinned by commit SHA, minimal
-  workflow permissions.
-- **Leaked secrets**: tokens committed by mistake. Mitigation: `gitleaks` runs in the local gates
-  and in CI; `.env` and `auth.json` files are never committed.
-- **Insecure code**: code evaluation, command injection, object injection through
-  `unserialize()`, disabled TLS verification. Mitigation: PHPStan at level max with the strict
-  rules, `declare(strict_types=1)` everywhere, and the factory's Semgrep rules
-  (`.semgrep/factory-rules.yml`, `nosemgrep` ignored); fix the code instead of silencing it.
-- **Untrusted input**: callers may pass hostile strings. Mitigation: validate input and throw
-  explicit, documented exceptions; never `unserialize()` untrusted data; never build a shell
-  command line from data.
+Defended:
 
-## Publishing
+- **SQL injection**: every value reaches the database as a bound parameter. The table and column names are fixed strings in the code.
+- **Oversized or invalid input**: tenant names longer than 255 bytes or empty are rejected; negative token counts and TTLs below 1 are rejected; alert percentages outside 1 to 100 and limits below 1 are rejected.
+- **Unbounded memory in the in-memory store**: each internal map is capped by `maxEntries` (default 10000), and the oldest entry is evicted first.
+- **Reservation identifier guessing**: identifiers are 128 random bits from `random_bytes`.
+- **Information leakage in errors**: exception messages are truncated to 200 characters, and PDO errors are reported as `store_failure` without the driver message. Error responses contain only a fixed code.
+- **Store outage**: `FailurePolicy::Block` answers 503 without calling the handler; `FailurePolicy::Allow` calls the handler without counting.
 
-Releases are git tags; publishing on Packagist needs an account linked to this repository, whose
-credentials are never stored in the repository.
+Not defended:
 
-To report a vulnerability, see [SECURITY.md](../SECURITY.md).
+- **Tenant spoofing**: the tenant is read from a request attribute that the application sets. The library does not authenticate it.
+- **Quota bypass under `Allow`**: when the store fails, the call runs without a quota.
+- **Lost usage**: when `settle` fails, the middleware swallows the `StoreException` and the real usage is not counted, so a tenant can exceed its quota.
+- **Multi-process use of the in-memory store**: its counters are per process and are not shared.
+- **Estimate accuracy**: the reservation uses the estimate from `UsageExtractor`; a wrong estimate lets a tenant use more than the limit until settlement.
+- **Listener failures**: exceptions thrown by a PSR-14 listener propagate to the caller after the response is computed.
+
+To report a vulnerability, contact the maintainers through the repository's security reporting channel.

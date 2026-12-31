@@ -3,35 +3,25 @@
 ## Running
 
 ```sh
-php vendor/bin/phpunit   # PHPUnit tests, property tests included
-php scripts/check.php    # every gate, as CI and the factory run it
+composer install
+php vendor/bin/phpunit
+php tests/Fixtures/example.php
 ```
 
-## Policy
+## Test files
 
-- Line coverage of `src/` (measured by PHPUnit with pcov or Xdebug) must stay at or above 80 %;
-  the gate fails below it.
-- Tests exercise the public API. They assert every observable effect: returned values, thrown
-  exceptions (`expectException`) and their messages.
-- Property tests state invariants such as idempotence or round trips: a data provider generates
-  inputs with `Random\Randomizer` over a seeded `Mt19937` engine, so every run checks the same cases.
-- Each bug fix starts with a failing test that reproduces it.
-- Tests are deterministic: no network, no wall clock, no dependence on test order (PHPUnit runs
-  them in random order).
+- `tests/QuotaTest.php`: `Quota` defaults and validation, and the error classes (codes and 200-character message limit).
+- `tests/InternalsTest.php`: UTC period keys and reset times, including a month reset from the end of January; `Alerts` ordering and deduplication; `Admission` choice of the nearest period; `Ids` format.
+- `tests/QuotaStoreContract.php`: a trait with the behaviour every store must have: grants and denials, all-or-nothing reservation, month as nearest period, settle releasing the estimate, real usage above the estimate, TTL expiry, minute and year-end rollover, UTC keys, threshold crossings returned once, several thresholds in one settle, tenant independence, settling unknown reservations, and invalid arguments.
+- `tests/InMemoryQuotaStoreTest.php`: uses the contract; checks the `maxEntries` validation and eviction of the oldest reservations and usage rows.
+- `tests/PdoQuotaStoreSqliteTest.php`: uses the contract over `sqlite::memory:`; checks idempotent `createSchema()`, rollback and rethrow on failure, and a parallel test that starts four `PHP_BINARY` processes with `proc_open` on `tests/Fixtures/worker.php` over one temporary SQLite file and asserts the quota is never exceeded.
+- `tests/PdoQuotaStorePostgresTest.php`: uses the contract over PostgreSQL. It runs only when `QUOTA_PG_DSN` is set and otherwise skips with a visible reason.
+- `tests/StoreEquivalenceTest.php`: a seeded property test comparing `PdoQuotaStore` with `InMemoryQuotaStore` over random sequences.
+- `tests/TokenQuotaMiddlewareTest.php`: tests of the middleware.
+- `tests/ExampleTest.php`: runs `tests/Fixtures/example.php` and asserts its output for two tenants.
 
-## Tiers
+Helpers in `tests/`: `FakeClock` (a PSR-20 clock that moves only when told to), `RecordingDispatcher` (a PSR-14 dispatcher that records events), `FixedUsage` (a `UsageExtractor` with fixed numbers), `CountingHandler` (a handler that counts its calls), `FailingStore` (a store that fails on reserve, or on settle when wrapping an inner store).
 
-- Local tier (every gate run, coverage measured here): unit and property tests, plus conformance
-  on small fixtures kept in the repository.
-- CI tier: conformance that needs an external tool or a download. Mark the test class or method
-  with `#[Group('conformance')]`; the tests gate excludes the group (`--exclude-group
-  conformance`) unless `scripts/check.php` runs with `FABRICA_CI=1`, while PHPStan always
-  analyses it. The CI `conformance` job sets `FABRICA_CI=1` and runs the full suite. Tools are
-  installed by the optional `ci/conformance-setup.sh` (bash, CI only; verify every download
-  against a pinned SHA-256), and tests call `self::markTestSkipped()` with a clear message when
-  their tool is missing.
+## Scope
 
-## Layout
-
-Tests live in `tests/` in the namespace `Trysac\PhpTenantTokenQuota\Tests`, one `*Test.php` class per
-area. Fixtures and golden files go in `tests/fixtures/` (read them with `__DIR__ . '/fixtures/...'`).
+The tests use no network, no remote service and no real model. The only optional external dependency is PostgreSQL, enabled by `QUOTA_PG_DSN`.
